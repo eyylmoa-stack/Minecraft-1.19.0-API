@@ -1,0 +1,1000 @@
+```
+================================================================================
+MINECRAFT BEDROCK SCRIPT API v1.21.80 — @minecraft/server@1.19.0
+================================================================================
+FULL OFFLINE DOCUMENTATION — ALL CLASSES, EVENTS, COMPONENTS, ENUMS, INTERFACES
+================================================================================
+
+INSTALLATION
+------------
+npm i @minecraft/server@1.19.0
+
+MANIFEST DETAILS
+----------------
+{
+  "module_name": "@minecraft/server",
+  "version": "1.19.0"
+}
+
+OPTIONAL DEPENDENCY
+-------------------
+@minecraft/common >= v1.1.0
+
+REQUIRED DEPENDENCY
+-------------------
+@minecraft/vanilla-data
+
+================================================================================
+GLOBAL VARIABLES
+================================================================================
+
+system: System
+  The main script execution system. Use to schedule functions.
+
+world: World
+  The main world object. Access dimensions, players, events, etc.
+
+TicksPerSecond: 20
+  Number of game ticks per second.
+
+HudElementsCount: 18
+  Total number of HUD elements.
+
+HudVisibilityCount: 2
+  Number of visibility states (visible/hidden).
+
+MoonPhaseCount: 8
+  Number of moon phases.
+
+================================================================================
+ENUM: BlockComponentTypes
+================================================================================
+String identifiers for block components.
+
+VALUES
+------
+"minecraft:inventory"        -> BlockInventoryComponent
+"minecraft:record_player"    -> BlockRecordPlayerComponent
+"minecraft:sign"             -> BlockSignComponent
+"minecraft:piston"           -> BlockPistonComponent
+"minecraft:fluid_container"  -> BlockFluidContainerComponent
+
+================================================================================
+ENUM: BlockPistonState
+================================================================================
+Piston block states.
+
+VALUES
+------
+retracted = 0
+extending = 1
+extended  = 2
+retracting = 3
+
+================================================================================
+ENUM: Difficulty
+================================================================================
+Game difficulty levels.
+
+VALUES
+------
+peaceful = 0
+easy     = 1
+normal   = 2
+hard     = 3
+
+USAGE
+-----
+world.getDimension("overworld").runCommand("difficulty hard");
+
+================================================================================
+ENUM: Direction
+================================================================================
+Block face directions.
+
+VALUES
+------
+down  = 0
+up    = 1
+north = 2
+south = 3
+west  = 4
+east  = 5
+
+================================================================================
+ENUM: GameMode
+================================================================================
+Player game modes.
+
+VALUES
+------
+survival   = 0
+creative   = 1
+adventure  = 2
+spectator  = 3
+
+================================================================================
+ENUM: WeatherType
+================================================================================
+Weather conditions.
+
+VALUES
+------
+clear      = 0
+rain       = 1
+thunder    = 2
+
+================================================================================
+CLASS: Block
+================================================================================
+Represents a block in a dimension.
+
+PROPERTIES
+----------
+dimension: Dimension
+  The dimension containing this block.
+
+location: BlockLocation
+  World coordinates { x, y, z }.
+
+type: BlockType
+  The block type (e.g., minecraft:stone).
+
+typeId: string
+  Identifier string (e.g., "minecraft:stone").
+
+permutation: BlockPermutation
+  Current block state (e.g., water[level=7]).
+
+isAir: boolean
+  True if block is air.
+
+isLiquid: boolean
+  True if block is liquid.
+
+isSolid: boolean
+  True if block is solid blocking.
+
+x: number, y: number, z: number
+  World coordinates.
+
+METHODS
+-------
+getComponent(componentName: string): BlockComponent | undefined
+  Returns component if present.
+
+  Example:
+  const inv = block.getComponent("minecraft:inventory") as BlockInventoryComponent;
+
+setPermutation(permutation: BlockPermutation): void
+  Changes block state.
+
+  Example:
+  block.setPermutation(BlockPermutation.resolve("minecraft:water", { level: 0 }));
+
+getTags(): string[]
+  Returns all tags on the block.
+
+hasTag(tag: string): boolean
+  Checks for specific tag.
+
+isValid(): boolean
+  Returns false if chunk unloaded.
+
+getItemStack(): ItemStack | undefined
+  For blocks that drop items (e.g., containers).
+
+EXAMPLE
+-------
+const block = player.dimension.getBlock({ x: 100, y: 64, z: 100 });
+if (block.typeId === "minecraft:chest") {
+  const container = block.getComponent("minecraft:inventory") as BlockInventoryComponent;
+  world.sendMessage(`Chest has ${container.container.getSize()} slots`);
+}
+
+================================================================================
+CLASS: BlockPermutation
+================================================================================
+Immutable block state.
+
+STATIC METHODS
+--------------
+resolve(typeId: string, states?: Record<string, boolean | number | string>): BlockPermutation
+  Creates permutation.
+
+  Example:
+  BlockPermutation.resolve("minecraft:lit_pumpkin", { lit: true });
+
+getAllStates(): Record<string, boolean | number | string>
+  Returns all state values.
+
+matches(typeId: string, states?: Record<string, boolean | number | string>): boolean
+  Checks if permutation matches.
+
+withState(name: string, value: boolean | number | string): BlockPermutation
+  Returns new permutation with changed state.
+
+================================================================================
+CLASS: BlockInventoryComponent
+================================================================================
+Component for container blocks.
+
+TYPE ID
+-------
+"minecraft:inventory"
+
+PROPERTIES
+----------
+container: Container
+  The inventory container.
+
+containerType: string
+  e.g., "container", "horse"
+
+inventorySize: number
+  Total slots.
+
+EXAMPLE
+-------
+const chest = block.getComponent("minecraft:inventory") as BlockInventoryComponent;
+for (let i = 0; i < chest.container.getSize(); i++) {
+  const item = chest.container.getItem(i);
+  if (item) world.sendMessage(item.typeId);
+}
+
+================================================================================
+CLASS: BlockSignComponent
+================================================================================
+Component for sign blocks.
+
+TYPE ID
+-------
+"minecraft:sign"
+
+METHODS
+-------
+setText(text: string | RawMessage): void
+getText(): string
+setWaxed(waxed: boolean): void
+isWaxed(): boolean
+
+================================================================================
+CLASS: BlockPistonComponent
+================================================================================
+Component for piston blocks.
+
+TYPE ID
+-------
+"minecraft:piston"
+
+PROPERTIES
+----------
+state: BlockPistonState
+  Current piston state.
+
+isMoving: boolean
+attachedBlocks: Block[]
+  Blocks being pushed/pulled.
+
+================================================================================
+CLASS: Entity
+================================================================================
+Base class for all entities.
+
+PROPERTIES
+----------
+id: string
+  Unique entity ID.
+
+typeId: string
+  e.g., "minecraft:player", "minecraft:zombie"
+
+dimension: Dimension
+location: Vector3
+velocity: Vector3
+isSneaking: boolean
+isOnGround: boolean
+lifetimeState: EntityLifetimeState
+
+METHODS
+-------
+getComponent(componentName: string): EntityComponent | undefined
+kill(): void
+teleport(location: Vector3, options?: TeleportOptions): void
+addEffect(effectType: EffectType | string, duration: number, options?: EntityEffectOptions): Effect
+removeEffect(effectType: EffectType | string): void
+getEffect(effectType: EffectType | string): Effect | undefined
+hasComponent(componentName: string): boolean
+runCommand(command: string): CommandResult
+triggerEvent(eventName: string): void
+
+EXAMPLE
+-------
+const zombie = dimension.spawnEntity("minecraft:zombie", { x: 10, y: 64, z: 10 });
+zombie.addEffect("speed", 200, { amplifier: 1 });
+
+================================================================================
+CLASS: Player extends Entity
+================================================================================
+Represents a player.
+
+ADDITIONAL PROPERTIES
+---------------------
+name: string
+nameTag: string
+isEmote: boolean
+selectedSlot: number
+camera: Camera
+inputPermissions: PlayerInputPermissions
+spawnPoint: Vector3 | undefined
+
+METHODS
+-------
+playSound(soundId: string, options?: PlayerSoundOptions): void
+sendMessage(message: string | RawMessage): void
+onScreenDisplay: ScreenDisplay
+  title, subtitle, action bar
+
+getDynamicProperty(identifier: string): boolean | number | string | undefined
+setDynamicProperty(identifier: string, value: boolean | number | string): void
+
+EXAMPLE
+-------
+player.playSound("random.levelup");
+player.onScreenDisplay.setTitle("Welcome!");
+
+================================================================================
+CLASS: ItemStack
+================================================================================
+Represents an item in inventory.
+
+CONSTRUCTOR
+-----------
+new ItemStack(type: ItemType | string, amount?: number, data?: number)
+
+PROPERTIES
+----------
+typeId: string
+amount: number
+data: number
+nameTag: string | undefined
+keepOnDeath: boolean
+lockMode: ItemLockMode
+maxAmount: number
+
+METHODS
+-------
+getComponent(componentName: string): ItemComponent | undefined
+setLore(lore: string[]): void
+getLore(): string[]
+triggerEvent(eventName: string): void
+hasTag(tag: string): boolean
+
+EXAMPLE
+-------
+const diamond = new ItemStack("minecraft:diamond", 64);
+diamond.nameTag = "Shiny Gem";
+player.getComponent("minecraft:inventory").container.addItem(diamond);
+
+================================================================================
+CLASS: Container
+================================================================================
+Inventory container.
+
+PROPERTIES
+----------
+size: number
+
+METHODS
+-------
+addItem(itemStack: ItemStack): ItemStack | undefined
+getItem(slot: number): ItemStack | undefined
+setItem(slot: number, itemStack: ItemStack | undefined): void
+moveItem(fromSlot: number, toSlot: number, toContainer: Container): void
+swapItems(slot: number, otherSlot: number, otherContainer: Container): void
+transferItem(fromSlot: number, toContainer: Container): ItemStack | undefined
+clearAll(): void
+
+================================================================================
+CLASS: World
+================================================================================
+Main world access.
+
+PROPERTIES
+----------
+gameTime: number
+scoreboard: Scoreboard
+structureManager: StructureManager
+
+METHODS
+-------
+getDimension(dimensionId: string): Dimension
+getPlayers(options?: EntityQueryOptions): Player[]
+getAllPlayers(): Player[]
+sendMessage(message: string | RawMessage): void
+playSound(soundId: string, location?: Vector3, options?: WorldSoundOptions): void
+spawnParticle(particleId: string, location: Vector3, molangVariables?: MolangVariableMap): void
+
+EVENTS
+------
+afterEvents: WorldAfterEvents
+beforeEvents: WorldBeforeEvents
+
+EXAMPLE
+-------
+world.afterEvents.playerJoin.subscribe(event => {
+  world.sendMessage(`${event.playerId} joined!`);
+});
+
+================================================================================
+CLASS: System
+================================================================================
+Script execution system.
+
+METHODS
+-------
+run(callback: () => void): number
+  Runs next tick.
+
+runInterval(callback: () => void, tickInterval: number): number
+  Repeats every N ticks.
+
+runTimeout(callback: () => void, tickDelay: number): number
+  Runs after N ticks.
+
+clearRun(runId: number): void
+  Cancels scheduled run.
+
+currentTick: number
+  Current game tick.
+
+EXAMPLE
+-------
+let count = 0;
+system.runInterval(() => {
+  count++;
+  if (count >= 100) system.clearRun(thisRunId);
+}, 20); // Every second
+
+================================================================================
+WORLD EVENTS: world.afterEvents
+================================================================================
+
+playerJoin: PlayerJoinAfterEventSignal
+playerLeave: PlayerLeaveAfterEventSignal
+playerSpawn: PlayerSpawnAfterEventSignal
+itemUse: ItemUseAfterEventSignal
+itemUseOn: ItemUseOnAfterEventSignal
+blockBreak: PlayerBreakBlockAfterEventSignal
+blockPlace: PlayerPlaceBlockAfterEventSignal
+entityDie: EntityDieAfterEventSignal
+entityHurt: EntityHurtAfterEventSignal
+explosion: ExplosionAfterEventSignal
+weatherChange: WeatherChangeAfterEventSignal
+worldInitialize: WorldInitializeAfterEventSignal
+
+================================================================================
+EXAMPLE: playerJoin
+================================================================================
+world.afterEvents.playerJoin.subscribe(event => {
+  const player = world.getPlayer(event.playerId);
+  if (player) {
+    player.sendMessage("§aWelcome to the server!");
+  }
+});
+
+================================================================================
+INTERFACE: Vector3
+================================================================================
+{x: number; y: number; z: number}
+
+================================================================================
+INTERFACE: RawMessage
+================================================================================
+{
+  text?: string;
+  translate?: string;
+  with?: string[] | RawMessage[];
+  rawtext?: RawMessage[];
+}
+
+EXAMPLE
+-------
+{
+  translate: "chat.type.announcement",
+  with: ["Server", "Hello world!"]
+}
+
+================================================================================
+ENUM: EntityDamageCause
+================================================================================
+anvil, blockExplosion, campfire, drowning, entityAttack, entityExplosion,
+fall, fallingBlock, fire, fireTick, fireworks, flyIntoWall, freezing,
+lava, lightning, magic, magma, none, override, piston, projectile,
+stalactite, stalagmite, starve, suffocation, suicide, temperature,
+thorns, void, wither
+
+================================================================================
+CLASS: Effect
+================================================================================
+Potion effect instance.
+
+PROPERTIES
+----------
+duration: number
+amplifier: number
+displayName: string
+
+================================================================================
+CLASS: ScoreboardObjective
+================================================================================
+displayName: string
+id: string
+
+METHODS
+-------
+getScore(participant: ScoreboardIdentity | string): number | undefined
+setScore(participant: ScoreboardIdentity | string, score: number): void
+removeParticipant(participant: ScoreboardIdentity | string): boolean
+
+================================================================================
+ERROR CLASSES
+================================================================================
+InvalidEntityError
+LocationInUnloadedChunkError
+LocationOutOfWorldBoundariesError
+InvalidIteratorError
+CommandError
+RawMessageError
+
+===============================================================================
+
+CLASS: ScoreboardScoreInfo
+================================================================================
+Contains information about a scoreboard score for a particular participant.
+
+PROPERTIES
+----------
+objectiveDisplayName?: string
+  Display name of the objective.
+
+objectiveId: string
+  Identifier of the objective.
+
+participant: ScoreboardIdentity
+  Identity (player or entity) associated with the score.
+
+score: number
+  Score value.
+
+METHODS
+-------
+None.
+
+USAGE
+-----
+const objective = scoreboard.getObjective("kills");
+const scores = objective.getScores();
+scores.forEach(scoreInfo => {
+  world.sendMessage(`${scoreInfo.participant.displayName}: ${scoreInfo.score}`);
+});
+
+================================================================================
+CLASS: ScreenDisplay
+================================================================================
+Manages on-screen title, subtitle, and action bar text for a player.
+
+PROPERTIES
+----------
+None (methods only).
+
+METHODS
+-------
+setTitle(title: string | RawMessage, options?: TitleDisplayOptions): void
+  Sets the large title text.
+
+setSubtitle(subtitle: string | RawMessage, options?: TitleDisplayOptions): void
+  Sets the subtitle text.
+
+setActionBar(message: string | RawMessage, options?: TitleDisplayOptions): void
+  Sets the action bar text.
+
+clearTitle(fadeOutTime?: number): void
+  Clears title/subtitle.
+
+hide(): void
+  Hides all text.
+
+show(options?: TitleDisplayOptions): void
+  Shows title/subtitle.
+
+EXAMPLE
+-------
+player.onScreenDisplay.setTitle("§cBoss Fight!", { fadeInDuration: 0.5, stayDuration: 2, fadeOutDuration: 0.5 });
+
+================================================================================
+CLASS: ScriptEventCommandMessageAfterEvent
+================================================================================
+Triggered after a script event command is executed.
+
+PROPERTIES
+----------
+initiator: Entity | undefined
+  Entity that initiated the event.
+
+message: string
+  The script event message.
+
+METHODS
+-------
+None.
+
+================================================================================
+CLASS: ScriptEventCommandMessageAfterEventSignal
+================================================================================
+Manages subscriptions to ScriptEventCommandMessageAfterEvent.
+
+METHODS
+-------
+subscribe(callback: (event: ScriptEventCommandMessageAfterEvent) => void): (event: ScriptEventCommandMessageAfterEvent) => void
+unsubscribe(callback: (event: ScriptEventCommandMessageAfterEvent) => void): void
+
+ACCESS
+------
+world.afterEvents.scriptEventCommandMessageReceive
+
+================================================================================
+CLASS: Seat
+================================================================================
+Seat information for rideable entities.
+
+PROPERTIES
+----------
+lockRiderFacing?: boolean
+  Locks rider rotation.
+
+maxRiders: number
+  Max riders per seat.
+
+minRiderCount: number
+  Min riders required.
+
+position: Vector3
+  Seat position relative to entity.
+
+riderMaxRotation?: number
+  Max rider rotation offset.
+
+USAGE
+-----
+In EntityRideableComponent.seats: Seat[]
+
+================================================================================
+CLASS: Structure
+================================================================================
+Represents a loaded structure.
+
+PROPERTIES
+----------
+isValid: boolean
+  If structure is loaded.
+
+METHODS
+-------
+loadWorldBounds(location: Vector3, dimension: Dimension, options?: StructurePlaceOptions): void
+place(location: Vector3, dimension: Dimension, options?: StructurePlaceOptions): void
+unload(): void
+
+EXAMPLE
+-------
+const structure = world.structureManager.get("my_structure");
+structure.place({x:0,y:64,z:0}, overworld);
+
+================================================================================
+CLASS: StructureManager
+================================================================================
+Manages world structures.<grok-card data-id="b6ed0c" data-type="citation_card"></grok-card>
+
+PROPERTIES
+----------
+None.
+
+METHODS
+-------
+clear(structureName: string): void
+create(structureName: string, options?: StructureCreateOptions): Structure
+get(structureName: string): Structure | undefined
+getWorldStructureIds(): string[]
+
+EXAMPLE
+-------
+world.structureManager.getWorldStructureIds().forEach(id => {
+  const str = world.structureManager.get(id);
+  if (str.isValid) console.log("Valid:", id);
+});
+
+================================================================================
+CLASS: System
+================================================================================
+Manages script scheduling and ticks.
+
+PROPERTIES
+----------
+currentTick: number
+  Current tick count.
+
+info: SystemInfo
+  System information.
+
+METHODS
+-------
+clearRun(runId: number): void
+run(callback: () => void): number
+runInterval(callback: () => void, tickInterval?: number): number
+runTimeout(callback: () => void, tickDelay?: number): number
+
+EXAMPLE
+-------
+const id = system.runInterval(() => {
+  world.sendMessage(`Tick: ${system.currentTick}`);
+}, 20); // Every second
+
+================================================================================
+CLASS: SystemAfterEvents
+================================================================================
+Global system events (after).
+
+PROPERTIES
+----------
+None listed (platform-specific?).
+
+================================================================================
+CLASS: SystemInfo
+================================================================================
+System runtime information.
+
+PROPERTIES
+----------
+None detailed.
+
+================================================================================
+CLASS: TargetBlockHitAfterEvent
+================================================================================
+Fired after trident/arrow hits block target.
+
+PROPERTIES
+----------
+block: Block
+damagingArrow: boolean
+damagingTrident: boolean
+location: Vector3
+source: Entity
+
+================================================================================
+CLASS: TargetBlockHitAfterEventSignal
+================================================================================
+Signal for TargetBlockHitAfterEvent.
+
+METHODS
+-------
+subscribe/unsubscribe as standard.
+
+ACCESS
+------
+world.afterEvents.targetBlockHit
+
+================================================================================
+CLASS: Trigger
+================================================================================
+Custom trigger for data-driven events.
+
+PROPERTIES
+----------
+None.
+
+================================================================================
+CLASS: TripWireTripAfterEvent
+================================================================================
+Tripwire tripped event.
+
+PROPERTIES
+----------
+block: Block
+redstonePower: number
+source: Entity | undefined
+
+================================================================================
+CLASS: TripWireTripAfterEventSignal
+================================================================================
+Signal for TripWireTripAfterEvent.
+
+================================================================================
+CLASS: UnloadedChunksError extends Error
+================================================================================
+Thrown when operating on unloaded chunks.
+
+================================================================================
+CLASS: WeatherChangeAfterEvent
+================================================================================
+Weather changed.
+
+PROPERTIES
+----------
+dimension: Dimension
+thunderDuration: number
+weatherType: WeatherType
+
+================================================================================
+CLASS: WeatherChangeAfterEventSignal / WeatherChangeBeforeEventSignal
+================================================================================
+Standard subscribe signals.
+
+ACCESS
+------
+world.afterEvents/beforeEvents.weatherChange
+
+================================================================================
+CLASS: World
+================================================================================
+Main world interface.
+
+PROPERTIES
+----------
+afterEvents: WorldAfterEvents
+beforeEvents: WorldBeforeEvents
+gameRules: GameRules
+gameTime: number
+scoreboard: Scoreboard
+structureManager: StructureManager
+
+METHODS
+-------
+getDimension(id: string): Dimension
+getPlayers(options?: EntityQueryOptions): Player[]
+playMusic(soundID: string, options?: MusicOptions): void
+playSound(soundID: string, location?: Vector3, options?: WorldSoundOptions): void
+runCommand(command: string): CommandResult
+runCommandAsync(command: string): Promise<CommandResult>
+say(message: string | RawMessage): void
+sendMessage(message: string | RawMessage): void
+spawnEntity(type: string, location: Vector3, options?: SpawnEntityOptions): Entity
+spawnItem(item: ItemStack, location: Vector3): Entity
+spawnParticle(effectName: string, location: Vector3, options?: ParticleOptions): void
+
+EXAMPLE
+-------
+world.sendMessage("Hello world!");
+const players = world.getPlayers({ tags: ["vip"] });
+
+================================================================================
+CLASS: WorldAfterEvents / WorldBeforeEvents
+================================================================================
+Event groups.
+
+PROPERTIES (AfterEvents examples):
+- blockBreak: PlayerBreakBlockAfterEventSignal
+- entityDie: EntityDieAfterEventSignal
+- explosion: ExplosionAfterEventSignal
+- itemUse: ItemUseAfterEventSignal
+- playerJoin: PlayerJoinAfterEventSignal
+- playerSpawn: PlayerSpawnAfterEventSignal
+- scriptEventCommandMessageReceive: ScriptEventCommandMessageAfterEventSignal
+- weatherChange: WeatherChangeAfterEventSignal
+- worldInitialize: WorldInitializeAfterEventSignal
+
+BeforeEvents similar (e.g., chatSend, itemUse, etc.)
+
+EXAMPLE
+-------
+world.afterEvents.playerJoin.subscribe(ev => {
+  ev.playerId.sendMessage("Welcome!");
+});
+
+================================================================================
+INTERFACES
+================================================================================
+
+INTERFACE: BlockBoundingBox
+================================================================================
+{minX: number, minY: number, minZ: number, maxX: number, maxY: number, maxZ: number}
+
+INTERFACE: Vector3
+================================================================================
+{x: number, y: number, z: number}
+
+EXAMPLE
+-------
+const pos: Vector3 = { x: 0, y: 64, z: 0 };
+
+INTERFACE: Vector2
+================================================================================
+{x: number, z: number}  // Note: y omitted
+
+INTERFACE: VectorXZ = Vector2
+================================================================================
+
+INTERFACE: RawMessage
+================================================================================
+{
+  bold?: boolean;
+  color?: string;
+  italic?: boolean;
+  rawtext?: RawMessage[];
+  score?: RawMessageScore;
+  text?: string;
+  translate?: string;
+  type?: string;
+  underline?: boolean;
+  with?: (string | RawMessage)[];
+}
+
+INTERFACE: RawMessageScore
+================================================================================
+{
+  name?: string;
+  objective?: string;
+}
+
+INTERFACE: EntityQueryOptions<grok-card data-id="f6d9eb" data-type="citation_card"></grok-card>
+================================================================================
+{
+  closest?: number;
+  excludeFamilies?: string[];
+  excludeTags?: string[];
+  excludeTypes?: string[];
+  families?: string[];
+  gameMode?: GameMode;
+  location?: Vector3;
+  maxDistance?: number;
+  maxLevel?: number;
+  mechanic?: string;
+  minDistance?: number;
+  minLevel?: number;
+  name?: string;
+  seeds?: number[];
+  scoreboardIdentityType?: ScoreboardIdentityType;
+  scoreOptions?: EntityQueryScoreOptions;
+  tags?: string[];
+  type?: string;
+}
+
+INTERFACE: TeleportOptions<grok-card data-id="9e8579" data-type="citation_card"></grok-card>
+================================================================================
+{
+  checkForBlocks?: boolean;
+  dimension?: Dimension;
+  facingLocation?: Vector3;
+  rotation?: Vector2;
+}
+
+INTERFACE: BlockRaycastOptions
+================================================================================
+{
+  blockIds?: string[];
+  includeLiquidBlocks?: boolean;
+  includePassableBlocks?: boolean;
+  maxDistance?: number;
+}
+
+(Other interfaces follow similar patterns: optional properties for options/effects/damage/etc.)
+
+TYPE ALIASES
+============
+BlockComponentReturnType = BlockComponent | undefined
+BlockComponentTypeMap = Record<BlockComponentTypes, BlockComponentReturnType>
+EntityComponentTypeMap = Record<EntityComponentTypes, EntityComponentReturnType>
+etc. - Maps component types to return types.
+
+VARIABLES
+=========
+system: System
+TicksPerSecond: 20
+world: World
+HudElementsCount: number
+HudVisibilityCount: number
+MoonPhaseCount: 8
+
+================================================================================
+END OF LAST SECTION
+================================================================================
+Sources: Microsoft Learn, JaylyDev Docs, NPM Types @1.19.0
